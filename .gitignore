@@ -5,6 +5,7 @@ backend/data/
 target/
 *.class
 *.jar
+*.bat
 .idea/
 *.iml
 .specs/tranqi/
