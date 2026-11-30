@@ -193,7 +193,7 @@ public class ProcesarLoteViajesSteps {
     @Then("el viaje {string} queda con {string} igual a {string} pero marcado para revisión de exceso de deuda")
     public void el_viaje_queda_marcado_para_revision(String tripId, String prop, String val) {
         Trip trip = tripRepository.findById(tripId).orElseThrow();
-        assertThat(trip.getProcessingStatus()).isEqualTo("PROCESADO");
+        assertThat(trip.getProcessingStatus()).isEqualTo(val);
         assertThat(trip.isRequiresDebtReview()).isTrue();
     }
 

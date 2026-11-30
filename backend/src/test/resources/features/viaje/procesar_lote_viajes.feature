@@ -41,7 +41,7 @@ Feature: Sincronización idempotente de lote de viajes
       | VIA-1004 | TRK-1002 | 1.20 | 2026-09-15 17:00:00 |
     Then el viaje "VIA-1004" es procesado y registrado en el sistema
     And el saldo de la cuenta "CTA-102" queda por debajo del "debtMarginLimit"
-    And el viaje "VIA-1004" queda con "processingStatus" igual a "PROCESADO" pero marcado para revisión de exceso de deuda
+    And el viaje "VIA-1004" queda con "processingStatus" igual a "PROCESSED" pero marcado para revisión de exceso de deuda
     And se emite el evento "ViajeGeneroExcesoDeDeudaRequiereRevision"
 
   Scenario: Rechazo de viaje con "localTimestamp" en el futuro
