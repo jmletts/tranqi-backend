@@ -23,10 +23,6 @@ public class SyncBlacklistUseCase {
     @Cacheable(value = "blacklist", key = "#localVersion")
     public BlacklistSyncResponseDTO getUpdatesSince(long localVersion) {
         long currentVersion = repository.getCurrentGlobalVersion();
-        
-        if (localVersion == currentVersion) {
-            return new BlacklistSyncResponseDTO(currentVersion, false, null, null, new BlacklistDeltaDTO(List.of(), List.of()));
-        }
 
         if (localVersion == 0 || (currentVersion - localVersion) > 1000) {
             List<BlacklistEntry> allEntries = repository.findAll();
@@ -40,6 +36,10 @@ public class SyncBlacklistUseCase {
             
             byte[] mockBinary = new byte[]{0x01, 0x02, 0x03, 0x04};
             return new BlacklistSyncResponseDTO(currentVersion, true, mockBinary, cards, null);
+        }
+
+        if (localVersion == currentVersion) {
+            return new BlacklistSyncResponseDTO(currentVersion, false, null, null, new BlacklistDeltaDTO(List.of(), List.of()));
         }
 
         List<BlacklistEntry> updates = repository.findSinceVersion(localVersion);

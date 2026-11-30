@@ -39,5 +39,6 @@ public class PublishBlacklistUpdateUseCase {
         long newVersion = repository.incrementAndGetGlobalVersion();
         BlacklistEntry entry = new BlacklistEntry(cardId, null, newVersion, false, Instant.now());
         repository.save(entry);
+        eventPublisher.publishUrgentUnblock(cardId, newVersion);
     }
 }
