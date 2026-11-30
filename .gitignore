@@ -1,9 +1,13 @@
 
 # H2 Database
-data/
+/data/
+backend/data/
 target/
 *.class
 *.jar
+*.bat
 .idea/
 *.iml
 .specs/tranqi/
+.pio/
+firmware/.pio/

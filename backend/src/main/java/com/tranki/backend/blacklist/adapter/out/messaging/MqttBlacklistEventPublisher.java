@@ -4,75 +4,88 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tranki.backend.blacklist.application.port.out.BlacklistEventPublisherPort;
 import com.tranki.backend.blacklist.domain.BlacklistEntry;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import org.eclipse.paho.client.mqttv3.MqttClient;
+import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
+import org.eclipse.paho.client.mqttv3.MqttMessage;
+import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.integration.mqtt.outbound.MqttPahoMessageHandler;
-import org.springframework.integration.mqtt.core.DefaultMqttPahoClientFactory;
-import org.springframework.integration.mqtt.core.MqttPahoClientFactory;
-import org.springframework.messaging.Message;
-import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Component;
 
-import jakarta.annotation.PostConstruct;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 
 @Component
 public class MqttBlacklistEventPublisher implements BlacklistEventPublisherPort {
 
+    private static final String VALIDATOR_COMMANDS_TOPIC = "/flota/validadores/commands";
+
     private final ObjectMapper objectMapper;
-    
+
     @Value("${mqtt.broker.host:localhost}")
     private String mqttHost;
-    
+
     @Value("${mqtt.broker.port:1883}")
     private int mqttPort;
-    
+
     @Value("${mqtt.client.id:tranki-backend-node}")
     private String clientId;
-    
+
     @Value("${mqtt.topics.blacklist-urgent:/flota/listanegra/urgente}")
     private String urgentTopic;
-    
-    private MqttPahoMessageHandler mqttHandler;
+
+    private MqttClient mqttClient;
+    private MqttConnectOptions connectOptions;
 
     public MqttBlacklistEventPublisher(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
-    
+
     @PostConstruct
     public void init() {
-        MqttPahoClientFactory clientFactory = new DefaultMqttPahoClientFactory();
         String brokerUrl = "tcp://" + mqttHost + ":" + mqttPort;
-        
-        mqttHandler = new MqttPahoMessageHandler(clientId, clientFactory);
-        mqttHandler.setDefaultTopic(urgentTopic);
-        // Desactivamos arrancar automáticamente hasta que se envíe un mensaje (lazy init),
-        // o podemos inicializarlo si el broker está disponible.
-        // mqttHandler.start(); // El framework lo inicia
+        connectOptions = new MqttConnectOptions();
+        connectOptions.setAutomaticReconnect(true);
+        connectOptions.setCleanSession(true);
+        connectOptions.setConnectionTimeout(5);
+
+        try {
+            mqttClient = new MqttClient(brokerUrl, clientId + "-" + ProcessHandle.current().pid(), new MemoryPersistence());
+            mqttClient.connect(connectOptions);
+            System.out.println("[MQTT] Conectado exitosamente al broker: " + brokerUrl);
+        } catch (Exception e) {
+            System.err.println("[MQTT WARN] Broker no disponible al iniciar (" + brokerUrl + "): " + e.getMessage());
+        }
+    }
+
+    @PreDestroy
+    public void destroy() {
+        try {
+            if (mqttClient != null && mqttClient.isConnected()) {
+                mqttClient.disconnect();
+            }
+            if (mqttClient != null) {
+                mqttClient.close();
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
     public void publishUrgentBlock(BlacklistEntry entry) {
-        String reasonStr = entry.getReason() != null ? entry.getReason().name() : "BLOCKED";
-        publishUrgentBlock(entry.getCardId(), reasonStr, entry.getVersion());
-    }
-
-    public void publishUrgentBlock(String cardId, String reason, long newVersion) {
         try {
             ObjectNode json = objectMapper.createObjectNode();
-            json.put("action", "BLOCK");
-            json.put("cardId", cardId);
-            json.put("reason", reason);
-            json.put("version", newVersion);
+            json.put("action", entry.isActive() ? "BLOCK" : "REMOVE");
+            json.put("cardId", entry.getCardId());
+            if (entry.isActive() && entry.getReason() != null) {
+                json.put("reason", entry.getReason().name());
+            }
+            json.put("version", entry.getVersion());
 
-            String payload = objectMapper.writeValueAsString(json);
-            
-            Message<String> message = MessageBuilder
-                    .withPayload(payload)
-                    .build();
-            
-            mqttHandler.handleMessage(message);
-            System.out.println("[MQTT] Published BLOCK to " + urgentTopic + ": " + payload);
+            publishToTopic(urgentTopic, objectMapper.writeValueAsString(json));
         } catch (Exception e) {
-            System.err.println("[MQTT ERROR] No se pudo publicar el evento de bloqueo: " + e.getMessage());
+            System.err.println("[MQTT ERROR] No se pudo publicar el evento en MQTT: " + e.getMessage());
         }
     }
 
@@ -84,16 +97,37 @@ public class MqttBlacklistEventPublisher implements BlacklistEventPublisherPort 
             json.put("cardId", cardId);
             json.put("version", newVersion);
 
-            String payload = objectMapper.writeValueAsString(json);
-            
-            Message<String> message = MessageBuilder
-                    .withPayload(payload)
-                    .build();
-            
-            mqttHandler.handleMessage(message);
-            System.out.println("[MQTT] Published REMOVE to " + urgentTopic + ": " + payload);
+            publishToTopic(urgentTopic, objectMapper.writeValueAsString(json));
         } catch (Exception e) {
-            System.err.println("[MQTT ERROR] No se pudo publicar el evento de desbloqueo: " + e.getMessage());
+            System.err.println("[MQTT ERROR] No se pudo publicar el desbloqueo en MQTT: " + e.getMessage());
         }
+    }
+
+    @Override
+    public void publishCardBalanceSync(String cardId, BigDecimal balance) {
+        try {
+            ObjectNode json = objectMapper.createObjectNode();
+            json.put("action", "SET_BALANCE");
+            json.put("cardId", cardId);
+            json.put("balance", balance.doubleValue());
+
+            publishToTopic(VALIDATOR_COMMANDS_TOPIC, objectMapper.writeValueAsString(json));
+        } catch (Exception e) {
+            System.err.println("[MQTT ERROR] No se pudo publicar SET_BALANCE en MQTT: " + e.getMessage());
+        }
+    }
+
+    private synchronized void publishToTopic(String topic, String payload) throws Exception {
+        if (mqttClient == null) {
+            String brokerUrl = "tcp://" + mqttHost + ":" + mqttPort;
+            mqttClient = new MqttClient(brokerUrl, clientId + "-" + ProcessHandle.current().pid(), new MemoryPersistence());
+        }
+        if (!mqttClient.isConnected()) {
+            mqttClient.connect(connectOptions);
+        }
+        MqttMessage msg = new MqttMessage(payload.getBytes(StandardCharsets.UTF_8));
+        msg.setQos(1);
+        mqttClient.publish(topic, msg);
+        System.out.println("[MQTT] Published to " + topic + ": " + payload);
     }
 }

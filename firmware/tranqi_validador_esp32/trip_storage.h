@@ -14,6 +14,7 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
+#include <Preferences.h>
 #include "config.h"
 
 struct TripRecord {
@@ -30,12 +31,15 @@ private:
     TripRecord pendingTrips[MAX_PENDING_TRIPS];
     int count = 0;
     unsigned long tripSequence = 1000;
+    Preferences preferences;
 
 public:
     TripStorage() {}
 
     void begin() {
-        Serial.println("[STORAGE] Sistema de almacenamiento de viajes locales iniciado.");
+        preferences.begin("tranki_trips", false);
+        tripSequence = preferences.getULong("seq", 1000);
+        Serial.printf("[STORAGE] Almacenamiento de viajes iniciado (Secuencia NVS: %lu).\n", tripSequence);
     }
 
     // US-09: Encolar registro de abordaje local
@@ -50,7 +54,13 @@ public:
         }
 
         tripSequence++;
-        String id = "VIA-" + String(tripSequence);
+        preferences.putULong("seq", tripSequence);
+
+        time_t now;
+        time(&now);
+        String id = (now > 100000)
+            ? ("VIA-" + String((unsigned long)now) + "-" + String(tripSequence))
+            : ("VIA-" + String(tripSequence) + "-" + String(millis() % 10000));
 
         if (timestamp.length() == 0) {
             timestamp = getFormattedTimestamp();
@@ -111,8 +121,7 @@ public:
         // Construir JSON con ArduinoJson
         DynamicJsonDocument doc(4096);
         doc["busId"] = busId;
-        doc["firma"] = signature;
-        doc["claveId"] = keyId;
+        doc["validatorKeyId"] = keyId;
 
         JsonArray tripsArray = doc.createNestedArray("trips");
         int batchSize = (count > 20) ? 20 : count; // Enviar hasta 20 viajes por lote

@@ -1,42 +1,19 @@
 /**
  * ============================================================================
  * TRANQI TRANSIT - VALIDADOR EMBEBIDO ESP32
- * Archivo: blacklist_sync.h
+ * Archivo: blacklist_sync.h (v3.0 - Streaming hacia MicroSD sin desbordar Stack)
  * Descripción: Módulo de sincronización dual de la Lista Negra (US-11)
  *
  * Implementa los 3 mecanismos de actualización definidos por el backend:
  *
  *  A. HTTP Polling periódico  -> GET /api/v1/blacklist/sync?localVersion=N
- *       - Respuesta isFullSnapshot=true -> Full Snapshot (lista plana JSON)
- *       - Respuesta isFullSnapshot=false -> Delta {add:[...], remove:[...]}
+ *       - Respuesta isFullSnapshot=true -> Streaming directo de `cards` a MicroSD + Bloom Filter
+ *       - Respuesta isFullSnapshot=false -> Delta {add:[...], remove:[...]} con persistencia en SD
  *       - Si localVersion == newVersion -> sin cambios (sin-operación)
  *       - Rate Limit del backend: máximo 60 req/min (responde 429 si se excede)
  *
  *  B. MQTT Push urgente       -> Tópico /flota/listanegra/urgente
- *       - Solo para FRAUD y LOST_STOLEN (motivos críticos)
- *       - Bloqueo inmediato en RAM sin esperar polling
- *
- * JSON de respuesta delta esperado del backend (BlacklistSyncResponseDTO):
- * {
- *   "newVersion": 105,
- *   "isFullSnapshot": false,
- *   "cuckooFilter": null,          <- null en deltas, bytes[] en full snapshot
- *   "changes": {
- *     "add": ["TRK-9002", "TRK-9003"],
- *     "remove": ["TRK-9001"]
- *   }
- * }
- *
- * JSON de respuesta Full Snapshot (localVersion=0 o muy desfasada):
- * {
- *   "newVersion": 105,
- *   "isFullSnapshot": true,
- *   "cuckooFilter": [1,2,3,4],     <- Mock bytes del backend (pendiente implementación real)
- *   "changes": null
- * }
- *
- * JSON de evento MQTT urgente (/flota/listanegra/urgente):
- * { "action": "BLOCK", "cardId": "TRK-5001", "reason": "FRAUD", "version": 106 }
+ *       - Bloqueo (BLOCK) o desbloqueo (REMOVE) inmediato en RAM + MicroSD
  * ============================================================================
  */
 
@@ -54,38 +31,42 @@ class BlacklistSync {
 private:
     BlacklistManager& blacklistMgr;
     unsigned long lastPollMs = 0;
-    const unsigned long POLL_INTERVAL_MS = 60000UL; // 60 segundos entre polls (US-11)
+    bool hasSyncedOnce = false;
+    const unsigned long POLL_INTERVAL_MS = BLACKLIST_POLL_INTERVAL_MS;
 
-    // Tópico MQTT de eventos urgentes (solo referencia — PubSubClient la usará)
-    static constexpr const char* MQTT_TOPIC_URGENT = "/flota/listanegra/urgente";
+    static constexpr const char* MQTT_TOPIC_URGENT = MQTT_TOPIC_BLACKLIST_URGENT;
 
 public:
     explicit BlacklistSync(BlacklistManager& mgr) : blacklistMgr(mgr) {}
 
     void begin() {
-        Serial.printf("[BL-SYNC] Sincronización de Lista Negra US-11 activa.\n");
+        Serial.printf("[BL-SYNC] Sincronización de Lista Negra US-11 activa (Storage: %s).\n",
+                      blacklistMgr.isSdReady() ? "MicroSD" : "RAM");
         Serial.printf("[BL-SYNC] Poll HTTP cada %lu segundos -> %s%s\n",
                       POLL_INTERVAL_MS / 1000, BACKEND_BASE_URL, BLACKLIST_SYNC_ENDPOINT);
         Serial.printf("[BL-SYNC] Tópico MQTT urgente: %s\n", MQTT_TOPIC_URGENT);
-        // Forzar un sync inicial al arrancar si hay Wi-Fi
         lastPollMs = 0;
+        hasSyncedOnce = false;
     }
 
     // Llamar en el loop() del sketch principal
     void tick() {
         if (WiFi.status() != WL_CONNECTED) return;
-        if (millis() - lastPollMs < POLL_INTERVAL_MS) return;
+        if (hasSyncedOnce && (millis() - lastPollMs < POLL_INTERVAL_MS)) return;
 
         lastPollMs = millis();
+        hasSyncedOnce = true;
         pollBackend();
     }
 
-    // Forzar poll inmediato desde la consola (comando SYNCBL)
+    // Forzar poll inmediato desde la consola (comando SYNCBL) o comando MQTT
     void forceSync() {
         if (WiFi.status() != WL_CONNECTED) {
             Serial.println("[BL-SYNC] No hay Wi-Fi. Sync abortado.");
             return;
         }
+        lastPollMs = millis();
+        hasSyncedOnce = true;
         pollBackend();
     }
 
@@ -102,7 +83,6 @@ public:
         int httpCode = http.GET();
 
         if (httpCode == 429) {
-            // Rate limit del backend (Bucket4j: max 60 req/min)
             Serial.println("[BL-SYNC] Respuesta 429 Too Many Requests. Esperar al próximo ciclo.");
             http.end();
             return;
@@ -122,10 +102,10 @@ public:
     }
 
     // -------------------------------------------------------------------------
-    // Parsear el JSON BlacklistSyncResponseDTO y aplicar al BlacklistManager
+    // Parsear el JSON BlacklistSyncResponseDTO y aplicar en streaming (0 arrays en stack)
     // -------------------------------------------------------------------------
     void parseAndApplySyncResponse(const String& json) {
-        DynamicJsonDocument doc(8192);
+        DynamicJsonDocument doc(16384);
         DeserializationError err = deserializeJson(doc, json);
         if (err) {
             Serial.printf("[BL-SYNC] Error parseando JSON: %s\n", err.c_str());
@@ -142,68 +122,66 @@ public:
         }
 
         if (isFullSnapshot) {
-            // ---- MODO A-1: Full Snapshot -----------------------------------
-            // Por ahora el backend manda mock bytes en cuckooFilter.
-            // Cuando el backend genere un snapshot JSON real de IDs, lo parseamos así:
-            Serial.println("[BL-SYNC] Full Snapshot recibido. Reconstruyendo lista negra desde cero...");
+            // ---- MODO A-1: Full Snapshot (Streaming directo a RAM + MicroSD) ----
+            Serial.println("[BL-SYNC] Full Snapshot recibido. Reconstruyendo lista negra en MicroSD...");
+            blacklistMgr.beginFullSnapshot();
 
-            // Intentar leer un array de tarjetas desde "cards" (Plan B del backend)
-            // Si el backend incluye un objeto `cards: [{cardId, reason}, ...]` en el snapshot
             JsonArray cards = doc["cards"].as<JsonArray>();
-            if (!cards.isNull() && cards.size() > 0) {
-                int n = cards.size();
-                String cardIds[MAX_BLACKLIST_ENTRIES];
-                String reasons[MAX_BLACKLIST_ENTRIES];
-                int parsed = 0;
+            if (!cards.isNull()) {
                 for (JsonObject c : cards) {
-                    if (parsed >= MAX_BLACKLIST_ENTRIES) break;
-                    cardIds[parsed] = c["cardId"].as<String>();
-                    reasons[parsed] = c["reason"] | "DEBT";
-                    parsed++;
+                    String cid = c["cardId"].as<String>();
+                    String reason = c["reason"] | "DEBT";
+                    if (cid.length() > 0) {
+                        blacklistMgr.addSnapshotEntry(cid, reason, newVersion);
+                    }
                 }
-                blacklistMgr.applyFullSnapshotList(cardIds, parsed, reasons, newVersion);
-            } else {
-                // El backend aún manda mock bytes (cuckooFilter = [1,2,3,4])
-                // En este caso solo actualizamos la versión para no volver a pedir snapshot
-                Serial.println("[BL-SYNC] Full Snapshot binario recibido (modo mock). Versión actualizada.");
-                // Nota: cuando el backend implemente el Cuckoo Filter real, parsear bytes aquí.
-                // Por ahora, adoptamos la versión para no reciclar innecesariamente.
-                blacklistMgr.applyFullSnapshotList(nullptr, 0, nullptr, newVersion);
             }
+            blacklistMgr.commitFullSnapshot(newVersion);
         } else {
-            // ---- MODO A-2: Delta Incremental ------------------------------
+            // ---- MODO A-2: Delta Incremental (Streaming directo) ----------------
             JsonObject changes = doc["changes"];
             if (changes.isNull()) {
-                Serial.println("[BL-SYNC] Delta vacío (sin cambios). Versión actualizada.");
-                blacklistMgr.applyDelta(nullptr, 0, nullptr, 0, newVersion);
+                blacklistMgr.commitDelta(newVersion, 0, 0);
                 return;
             }
 
             JsonArray addArr    = changes["add"].as<JsonArray>();
             JsonArray removeArr = changes["remove"].as<JsonArray>();
 
-            int addCount = 0, removeCount = 0;
-            String addIds[MAX_BLACKLIST_ENTRIES];
-            String removeIds[MAX_BLACKLIST_ENTRIES];
+            int addCount = 0;
+            int removeCount = 0;
 
-            for (const String& id : addArr) {
-                if (addCount >= MAX_BLACKLIST_ENTRIES) break;
-                addIds[addCount++] = id;
-            }
-            for (const String& id : removeArr) {
-                if (removeCount >= MAX_BLACKLIST_ENTRIES) break;
-                removeIds[removeCount++] = id;
+            // Primero procesar los REMOVE (US-11: tarjetas que saldaron su deuda)
+            if (!removeArr.isNull()) {
+                for (JsonVariant v : removeArr) {
+                    String id = v.as<String>();
+                    if (id.length() > 0) {
+                        blacklistMgr.applyDeltaRemove(id);
+                        removeCount++;
+                    }
+                }
             }
 
-            blacklistMgr.applyDelta(addIds, addCount, removeIds, removeCount, newVersion);
+            // Luego aplicar los ADD
+            if (!addArr.isNull()) {
+                for (JsonVariant v : addArr) {
+                    String id = v.as<String>();
+                    if (id.length() > 0) {
+                        blacklistMgr.applyDeltaAdd(id, "DEBT", newVersion);
+                        addCount++;
+                    }
+                }
+            }
+
+            blacklistMgr.commitDelta(newVersion, addCount, removeCount);
         }
     }
 
     // -------------------------------------------------------------------------
-    // MODO B: Procesar evento MQTT urgente ya parseado desde el loop MQTT
-    // El sketch principal lo invocará cuando llegue un mensaje en el tópico.
+    // MODO B: Procesar evento MQTT urgente (/flota/listanegra/urgente)
     // Payload MQTT esperado:
     //   {"action":"BLOCK","cardId":"TRK-5001","reason":"FRAUD","version":106}
+    //   {"action":"REMOVE","cardId":"TRK-5001","version":107}
     // -------------------------------------------------------------------------
     void onMqttUrgentEvent(const String& mqttPayload) {
         Serial.printf("[BL-SYNC][MQTT] Evento urgente recibido: %s\n", mqttPayload.c_str());
@@ -220,11 +198,12 @@ public:
         String reason  = doc["reason"]  | "FRAUD";
         long version   = doc["version"] | (blacklistMgr.getLocalVersion() + 1);
 
+        action.toUpperCase();
+
         if (action == "BLOCK" && cardId.length() > 0) {
             blacklistMgr.applyUrgentBlock(cardId, reason, version);
         } else if (action == "REMOVE" && cardId.length() > 0) {
-            blacklistMgr.removeCard(cardId);
-            Serial.printf("[BL-SYNC][MQTT] REMOVE urgente aplicado: %s\n", cardId.c_str());
+            blacklistMgr.applyUrgentRemove(cardId, version);
         } else {
             Serial.printf("[BL-SYNC][MQTT] Acción MQTT desconocida: '%s'\n", action.c_str());
         }
