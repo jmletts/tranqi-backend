@@ -103,13 +103,25 @@ public:
         return false;
     }
 
-    // US-06: Confirmar recarga (aumentar saldo)
+    // US-06: Confirmar recarga (sumar saldo)
     bool recharge(const String& cardId, float amount) {
         CardData* c = getOrCreateCard(cardId);
         if (c != nullptr) {
             c->balance += amount;
             Serial.printf("[CARDS] Recarga aplicada a %s: +S/ %.2f -> Nuevo Saldo: S/ %.2f\n",
                           cardId.c_str(), amount, c->balance);
+            return true;
+        }
+        return false;
+    }
+
+    // Sincronización exacta de saldo desde el backend vía MQTT (SET_BALANCE)
+    bool setBalance(const String& cardId, float newBalance) {
+        CardData* c = getOrCreateCard(cardId);
+        if (c != nullptr) {
+            c->balance = newBalance;
+            Serial.printf("[CARDS] Saldo sincronizado desde backend para %s: S/ %.2f\n",
+                          cardId.c_str(), c->balance);
             return true;
         }
         return false;

@@ -123,7 +123,8 @@ const char* backendUrl = "http://<IP_DE_TU_PC>:8080/api/v1/trips/batch";
 
 ### Conexión de Pines del ESP32:
 - **Pantalla OLED SSD1306 (I2C):** SDA -> Pin 21 | SCL -> Pin 22 | VCC -> 3.3V | GND -> GND
-- **Lector RFID RC522 (SPI):** 3.3V -> 3.3V | GND -> GND | RST -> Pin 4 | MISO -> Pin 19 | MOSI -> Pin 23 | SCK -> Pin 18 | SDA/SS -> Pin 5
+- **Lector RFID RC522 (Bus VSPI):** 3.3V -> 3.3V | GND -> GND | RST -> Pin 4 | MISO -> Pin 19 | MOSI -> Pin 23 | SCK -> Pin 18 | SDA/SS -> Pin 5
+- **Módulo MicroSD (Bus HSPI independiente):** VCC -> **5V / VIN** (regulador AMS1117 integrado) | GND -> GND | CS -> Pin 26 | SCK -> Pin 14 | MOSI -> Pin 13 | MISO -> Pin 27
 - **Buzzer:** Pata larga (+) -> Pin 15 | Pata corta (-) -> GND
 
 Carga el código en el ESP32 y abre el Monitor Serial a **115200 baudios** para observar las validaciones en tiempo real y la sincronización automática.

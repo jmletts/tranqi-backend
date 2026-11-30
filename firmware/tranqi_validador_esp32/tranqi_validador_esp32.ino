@@ -309,6 +309,7 @@ void processValidation(const String& cardId) {
     // PASO 4: Evaluación de Saldo y Margen de Deuda Máximo (US-09 y domain-rules.md)
     if (resultingBalance < MARGEN_DEUDA_MAXIMO) {
         // Rechazo: Saldo insuficiente que sobrepasa el margen de deuda (-5.00)
+        // Nota: La lista negra es gobernada por el backend (HTTP/MQTT) para evitar desincronización local.
         Serial.printf("[ACCESO] RECHAZADO: Saldo insuficiente. Saldo: S/ %.2f, Tarifa: S/ %.2f, Resultante: S/ %.2f < Límite (%.2f)\n",
                       currentBalance, fare, resultingBalance, MARGEN_DEUDA_MAXIMO);
 
@@ -479,6 +480,7 @@ void publishHeartbeat() {
     doc["pendingTrips"] = tripStorage.getPendingCount();
     doc["blVersion"] = blacklistMgr.getLocalVersion();
     doc["blCount"] = blacklistMgr.getCount();
+    doc["sdReady"] = blacklistMgr.isSdReady();
     doc["cardsCount"] = cardMgr.getCount();
     doc["uptimeSec"] = millis() / 1000;
     doc["freeHeap"] = ESP.getFreeHeap();
@@ -516,6 +518,14 @@ void handleRemoteCommand(const String& topic, const String& jsonStr) {
         float amount = cmdDoc["amount"] | 0.0f;
         if (cardId.length() > 0 && amount > 0) {
             cardMgr.recharge(cardId, amount);
+            blacklistMgr.removeCard(cardId);
+            publishHeartbeat();
+        }
+    } else if (action == "SET_BALANCE") {
+        String cardId = cmdDoc["cardId"] | "";
+        if (cardId.length() > 0 && cmdDoc.containsKey("balance")) {
+            float newBalance = cmdDoc["balance"] | 0.0f;
+            cardMgr.setBalance(cardId, newBalance);
             blacklistMgr.removeCard(cardId);
             publishHeartbeat();
         }
@@ -601,6 +611,7 @@ void handleSerialCommands() {
         Serial.println(" MQTT_SIM <cardId> <MOTIVO>: Simular evento MQTT urgente (US-11C)");
         Serial.println("   Ej: MQTT_SIM TRK-5001 FRAUD  -> Bloqueo instantáneo por fraude");
         Serial.println(" BLSTATUS                  : Ver versión local y entradas de lista negra");
+        Serial.println(" SDINFO                    : Diagnóstico de la tarjeta MicroSD y /blacklist.csv");
         Serial.println(" --- General ---");
         Serial.println(" SYNC                      : Forzar envío de lote de viajes (US-10)");
         Serial.println(" STATUS                    : Estado de Wi-Fi, BusId y cola");
@@ -686,6 +697,9 @@ void handleSerialCommands() {
         Serial.printf("[CONSOLA] Versión local de Lista Negra: %ld\n", blacklistMgr.getLocalVersion());
         blacklistMgr.printAll();
     }
+    else if (cmd == "SDINFO") {
+        blacklistMgr.printSdInfo();
+    }
     else if (cmd == "STATUS") {
         Serial.println("\n--- ESTADO DEL VALIDADOR TRANQI ---");
         Serial.printf(" Unidad: %s\n", BUS_ID);
@@ -693,8 +707,9 @@ void handleSerialCommands() {
         Serial.printf(" Estado Wi-Fi: %s (IP: %s)\n",
                       (WiFi.status() == WL_CONNECTED) ? "CONECTADO" : "DESCONECTADO",
                       WiFi.localIP().toString().c_str());
+        Serial.printf(" Almacenamiento MicroSD: %s\n", blacklistMgr.isSdReady() ? "MONTADA (HSPI)" : "NO DETECTADA (Fallback RAM)");
         Serial.printf(" Viajes en cola (pendientes de sync): %d\n", tripStorage.getPendingCount());
-        Serial.printf(" Tarjetas bloqueadas en Lista Negra: %d\n", blacklistMgr.getCount());
+        Serial.printf(" Tarjetas bloqueadas en Lista Negra: %d (v%ld)\n", blacklistMgr.getCount(), blacklistMgr.getLocalVersion());
         Serial.printf(" Backend URL: %s%s\n", BACKEND_BASE_URL, BATCH_TRIPS_ENDPOINT);
         Serial.println("------------------------------------");
     }

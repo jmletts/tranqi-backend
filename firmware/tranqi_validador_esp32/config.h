@@ -24,7 +24,7 @@
 #define OLED_RESET_PIN        -1     // Reset compartido o no utilizado (-1)
 #define OLED_I2C_ADDRESS      0x3C   // Dirección I2C típica (0x3C o 0x3D)
 
-// Lector RFID MFRC522 / RC522 (Comunicación SPI)
+// Lector RFID MFRC522 / RC522 (Comunicación SPI - Bus VSPI)
 #define RFID_SS_PIN           5      // Pin 5  -> SDA / SS / CS del RC522
 #define RFID_RST_PIN          4      // Pin 4  -> RST del RC522
 #define RFID_SCK_PIN          18     // Pin 18 -> SCK del RC522
@@ -32,6 +32,16 @@
 #define RFID_MOSI_PIN         23     // Pin 23 -> MOSI del RC522
 // IRQ del RC522 queda libre (sin conectar)
 // Alimentación: 3.3V -> 3.3V (NUNCA A 5V) y GND -> GND
+
+// Módulo MicroSD (Comunicación SPI dedicada - Bus HSPI para evitar colisión MISO con RC522)
+// IMPORTANTE: Conectar VCC del módulo azul MicroSD al pin 5V / VIN del ESP32 (tiene regulador AMS1117 3.3V)
+#define SD_SCK_PIN            14     // Pin 14 -> SCK del módulo MicroSD
+#define SD_MISO_PIN           27     // Pin 27 -> MISO del módulo MicroSD (evita GPIO 12 strapping)
+#define SD_MOSI_PIN           13     // Pin 13 -> MOSI del módulo MicroSD
+#define SD_CS_PIN             26     // Pin 26 -> CS del módulo MicroSD
+#define SD_BLACKLIST_FILE     "/blacklist.csv"
+#define SD_BLACKLIST_TMP_FILE "/blacklist.tmp"
+#define SD_BL_META_FILE       "/bl_meta.txt"
 
 // Indicadores (LEDs / Buzzer)
 #define LED_STATUS_PIN        2      // LED integrado de la placa ESP32
@@ -73,7 +83,7 @@
 
 // URL del Backend central Tranki (Spring Boot)
 // IP real de tu PC en la red local (Ethernet/WiFi)
-#define BACKEND_BASE_URL      "http://192.168.1.8:8080"
+#define BACKEND_BASE_URL      "http://192.168.1.21:8080"
 #define BATCH_TRIPS_ENDPOINT  "/api/v1/trips/batch"
 
 // Intervalo de intento de sincronización de viajes en segundos cuando hay Wi-Fi
@@ -82,8 +92,11 @@
 // Tamaño máximo del buffer de viajes pendientes en memoria flash / RAM
 #define MAX_PENDING_TRIPS     50
 
-// Límite de tarjetas en la lista negra local
-#define MAX_BLACKLIST_ENTRIES 100
+// Límite de tarjetas cacheadas en RAM (la tarjeta SD almacena la lista completa)
+#define MAX_BLACKLIST_ENTRIES 250
+
+// Tamaño del Bloom Filter en RAM (2048 bytes = 16,384 bits -> <0.1% falsos positivos para ~1000 tarjetas)
+#define BLOOM_FILTER_BYTES    2048
 
 // ----------------------------------------------------------------------------
 // 5. SINCRONIZACIÓN DE LISTA NEGRA US-11 (HTTP + MQTT)
@@ -101,7 +114,7 @@
 #define MQTT_TOPIC_BLACKLIST_URGENT "/flota/listanegra/urgente"
 
 // Configuración del Broker MQTT (IP de tu PC en la red local)
-#define MQTT_BROKER_HOST      "192.168.1.8"    // IP del servidor MQTT en Docker
+#define MQTT_BROKER_HOST      "192.168.1.21"   // IP del servidor MQTT en Docker
 #define MQTT_BROKER_PORT      1883
 #define MQTT_CLIENT_ID        BUS_ID           // Usar el BUS_ID como client ID único MQTT
 
