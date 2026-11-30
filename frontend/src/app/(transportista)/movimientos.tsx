@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Theme } from '@/constants/theme';
@@ -64,7 +65,7 @@ export default function TransporterMovimientosScreen() {
       const targetPlate = selectedPlate === 'ALL' ? undefined : selectedPlate;
       const ack = await syncTripBatch(targetPlate);
       setFeedbackBanner(
-        `Lote procesado en backend: ${ack.successful} exitosos, ${ack.duplicates} duplicados, ${ack.errors} errores.`
+        `Lote procesado exitosamente: ${ack.successful} exitosos, ${ack.duplicates} duplicados, ${ack.errors} errores.`
       );
       useTravelerStore.getState().refreshAll().catch(() => {});
     } catch (err) {
@@ -78,11 +79,11 @@ export default function TransporterMovimientosScreen() {
     try {
       const res = await syncBlacklist(false);
       setFeedbackBanner(
-        `Lista negra sincronizada a versión v${res.newVersion} (${res.cards.length} tarjetas).`
+        `Lista de bloqueo sincronizada a versión v${res.newVersion} (${res.cards.length} tarjetas).`
       );
     } catch (err) {
       setFeedbackBanner(
-        err instanceof Error ? err.message : 'No se pudo sincronizar la lista negra.'
+        err instanceof Error ? err.message : 'No se pudo sincronizar la lista de bloqueo.'
       );
     }
   };
@@ -104,9 +105,24 @@ export default function TransporterMovimientosScreen() {
       onPress: handleSimulateBatch,
     },
     {
-      title: 'Lista\nNegra',
+      title: 'Lista de\nBloqueo',
       icon: <ShieldCheckIcon size={24} color={Theme.colors.background.white} />,
       onPress: handleSyncBlacklist,
+    },
+    {
+      title: 'Sincronizar\nDatos',
+      icon: <RefreshIcon size={24} color={Theme.colors.background.white} />,
+      onPress: async () => {
+        try {
+          await Promise.allSettled([fetchDashboard(), syncBlacklist(true)]);
+          Alert.alert(
+            'Sincronizado',
+            'Flota, recaudación, viajes y lista de bloqueo actualizados desde el servidor.'
+          );
+        } catch (err: unknown) {
+          Alert.alert('Error', err instanceof Error ? err.message : 'No se pudo sincronizar');
+        }
+      },
     },
   ];
 
@@ -215,7 +231,7 @@ export default function TransporterMovimientosScreen() {
           <View style={styles.movementsHeader}>
             <Text style={styles.sectionTitle}>Movimientos de Flota</Text>
             <Text style={styles.descriptionText}>
-              Viajes sincronizados en lotes desde los validadores ESP32. Los viajes duplicados se descartan automáticamente por idempotencia.
+              Viajes sincronizados desde los validadores a bordo. Las lecturas duplicadas se descartan automáticamente.
             </Text>
           </View>
 

@@ -26,11 +26,14 @@ import {
 } from '@presentation/components/icons';
 import { TranqiCardItem } from '@presentation/components/TranqiCardItem';
 import { useTravelerStore } from '@presentation/state/useTravelerStore';
+import { useAuthStore } from '@presentation/state/useAuthStore';
 import { formatCardStatusLabel } from '@domain/models/Traveler';
 
 export default function CardDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ cardId?: string }>();
+  const hasRole = useAuthStore((state) => state.hasRole);
+  const isAgent = hasRole('AGENTE_KIOSKO');
 
   const cards = useTravelerStore((state) => state.cards);
   const movements = useTravelerStore((state) => state.movements);
@@ -244,16 +247,18 @@ export default function CardDetailScreen() {
             </View>
 
             <View style={styles.actionButtonsRow}>
-              <TouchableOpacity
-                style={styles.pillActionButton}
-                activeOpacity={0.8}
-                onPress={() =>
-                  router.push({ pathname: '/recharge', params: { cardId: selectedCard.cardId } })
-                }
-              >
-                <RefreshIcon size={18} color={Theme.colors.background.white} />
-                <Text style={styles.pillActionButtonText}>Recargar Tarjeta</Text>
-              </TouchableOpacity>
+              {isAgent ? (
+                <TouchableOpacity
+                  style={styles.pillActionButton}
+                  activeOpacity={0.8}
+                  onPress={() =>
+                    router.push({ pathname: '/recharge', params: { cardId: selectedCard.cardId } })
+                  }
+                >
+                  <RefreshIcon size={18} color={Theme.colors.background.white} />
+                  <Text style={styles.pillActionButtonText}>Recargar Tarjeta</Text>
+                </TouchableOpacity>
+              ) : null}
 
               <TouchableOpacity
                 style={[

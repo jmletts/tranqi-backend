@@ -8,7 +8,8 @@ interface BalanceContainerProps {
   balance: number;
   fareType: string;
   updatedText: string;
-  onRecharge: () => void;
+  onRecharge?: () => void;
+  onSync?: () => void;
   onSettings: () => void;
 }
 
@@ -18,6 +19,7 @@ export const BalanceContainer = ({
   fareType,
   updatedText,
   onRecharge,
+  onSync,
   onSettings
 }: BalanceContainerProps) => {
   return (
@@ -40,10 +42,17 @@ export const BalanceContainer = ({
       </View>
       
       <View style={styles.buttonRow}>
-        <TouchableOpacity style={styles.pillButton} onPress={onRecharge}>
-          <RefreshIcon size={16} color={Theme.colors.background.white} />
-          <Text style={styles.buttonText}>Recargar Tarjeta</Text>
-        </TouchableOpacity>
+        {onRecharge ? (
+          <TouchableOpacity style={styles.pillButton} onPress={onRecharge}>
+            <RefreshIcon size={16} color={Theme.colors.background.white} />
+            <Text style={styles.buttonText}>Recargar Tarjeta</Text>
+          </TouchableOpacity>
+        ) : onSync ? (
+          <TouchableOpacity style={styles.pillButton} onPress={onSync}>
+            <RefreshIcon size={16} color={Theme.colors.background.white} />
+            <Text style={styles.buttonText}>Sincronizar</Text>
+          </TouchableOpacity>
+        ) : null}
         
         <TouchableOpacity style={styles.pillButton} onPress={onSettings}>
           <SettingsIcon size={16} color={Theme.colors.background.white} />

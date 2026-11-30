@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Theme } from '@/constants/theme';
@@ -37,6 +38,18 @@ export default function TransporterInicioScreen() {
   );
   const processedTrips = trips.filter((t) => t.processingStatus === 'PROCESSED');
 
+  const handleSyncData = async () => {
+    try {
+      await fetchDashboard();
+      Alert.alert(
+        'Sincronizado',
+        'Flota, recaudación y viajes actualizados desde el servidor.'
+      );
+    } catch (err: unknown) {
+      Alert.alert('Error', err instanceof Error ? err.message : 'No se pudo sincronizar');
+    }
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.mainContainer}>
@@ -58,6 +71,7 @@ export default function TransporterInicioScreen() {
             processedTripsCount={processedTrips.length}
             onRegisterBus={() => setRegisterModalVisible(true)}
             onViewMovements={() => router.push('/(transportista)/movimientos')}
+            onSyncData={handleSyncData}
           />
 
           {/* Registered Buses & Earnings List */}
@@ -75,7 +89,7 @@ export default function TransporterInicioScreen() {
             </View>
 
             <Text style={styles.sectionSubtitle}>
-              Total recaudado por cada placa según viajes procesados por su validador ESP32.
+              Total recaudado por cada placa según viajes procesados por su validador a bordo.
             </Text>
 
             <View style={styles.busesList}>
@@ -88,7 +102,7 @@ export default function TransporterInicioScreen() {
                 <View style={styles.emptyBox}>
                   <Text style={styles.emptyTitle}>Sin buses registrados</Text>
                   <Text style={styles.emptySub}>
-                    Registra tu primera unidad y validador ESP32 para empezar a recaudar.
+                    Registra tu primera unidad y su validador para empezar a recaudar.
                   </Text>
                 </View>
               ) : (

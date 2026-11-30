@@ -107,8 +107,8 @@ export default function AgentRegisterScreen() {
     }
 
     const cleanPhone = phone.replace(/\D/g, '');
-    if (cleanPhone.length < 9) {
-      nextErrors.phone = 'Ingresa un número de teléfono válido (mínimo 9 dígitos).';
+    if (cleanPhone.length !== 9) {
+      nextErrors.phone = 'Ingresa un número de teléfono válido de 9 dígitos.';
     }
 
     if (!businessName.trim() || businessName.trim().length < 3) {
@@ -194,7 +194,7 @@ export default function AgentRegisterScreen() {
             </View>
             <Text style={styles.introTitle}>Conviértete en Agente</Text>
             <Text style={styles.introSubtitle}>
-              Confirma tus datos y registra tu punto de atención. Se asignará el rol AGENTE_KIOSKO en tu cuenta con un cupo operativo inicial de S/ 500.00.
+              Confirma tus datos y registra tu punto de atención. Se activará el perfil de Agente en tu cuenta con un saldo operativo inicial de S/ 500.00.
             </Text>
           </View>
 
@@ -205,7 +205,7 @@ export default function AgentRegisterScreen() {
             label="Nombre Completo"
             value={name}
             onChangeText={(val) => {
-              setName(val);
+              setName(val.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, ''));
               clearError('name');
             }}
             placeholder="Tu nombre completo"
@@ -230,11 +230,12 @@ export default function AgentRegisterScreen() {
             label="Correo Electrónico"
             value={email}
             onChangeText={(val) => {
-              setEmail(val);
+              setEmail(val.replace(/\s/g, '').toLowerCase());
               clearError('email');
             }}
             placeholder="correo@ejemplo.com"
             keyboardType="email-address"
+            inputMode="email"
             autoCapitalize="none"
             icon={<MailIcon size={18} color={Theme.colors.background.white} />}
             iconBgColor={Theme.colors.primary.pink}
@@ -246,11 +247,13 @@ export default function AgentRegisterScreen() {
             label="Número de Teléfono"
             value={phone}
             onChangeText={(val) => {
-              setPhone(val);
+              setPhone(val.replace(/\D/g, '').slice(0, 9));
               clearError('phone');
             }}
-            placeholder="+51 900 000 000"
-            keyboardType="phone-pad"
+            placeholder="900000000 (9 dígitos)"
+            keyboardType="numeric"
+            inputMode="numeric"
+            maxLength={9}
             icon={<PhoneIcon size={18} color={Theme.colors.background.white} />}
             iconBgColor={Theme.colors.primary.pink}
             error={errors.phone}
@@ -291,17 +294,17 @@ export default function AgentRegisterScreen() {
           <View style={styles.rolesSummaryCard}>
             <View style={styles.rolesHeaderRow}>
               <ShieldCheckIcon size={20} color={Theme.colors.primary.pink} />
-              <Text style={styles.rolesSummaryTitle}>Activación de Rol Aditivo + Cupo S/ 500.00</Text>
+              <Text style={styles.rolesSummaryTitle}>Activación de Perfil de Agente + Cupo S/ 500.00</Text>
             </View>
             <Text style={styles.rolesSummaryText}>
-              Al confirmar, el backend guardará tu perfil de agente en PostgreSQL y emitirá un nuevo JWT con tus roles actualizados sin perder tu perfil de viajero.
+              Al confirmar, tus datos serán registrados y se activará de inmediato tu perfil de agente sin perder tu cuenta de viajero.
             </Text>
             <View style={styles.rolePillsRow}>
               <View style={styles.rolePillDark}>
-                <Text style={styles.rolePillText}>USUARIO_FINAL</Text>
+                <Text style={styles.rolePillText}>Viajero</Text>
               </View>
               <View style={styles.rolePillPink}>
-                <Text style={styles.rolePillText}>+ AGENTE_KIOSKO</Text>
+                <Text style={styles.rolePillText}>+ Agente Autorizado</Text>
               </View>
             </View>
           </View>

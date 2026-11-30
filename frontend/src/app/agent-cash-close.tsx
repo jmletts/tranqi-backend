@@ -59,7 +59,7 @@ export default function AgentCashCloseScreen() {
       setClosedSuccess(true);
       Alert.alert(
         'Cierre de caja registrado',
-        'El arqueo del día fue guardado correctamente en PostgreSQL.'
+        'El arqueo del día fue guardado correctamente.'
       );
       setTimeout(() => setClosedSuccess(false), 2500);
     } catch (err: unknown) {

@@ -9,6 +9,7 @@ interface FleetSummaryContainerProps {
   processedTripsCount: number;
   onRegisterBus: () => void;
   onViewMovements: () => void;
+  onSyncData?: () => void;
 }
 
 export const FleetSummaryContainer = ({
@@ -17,6 +18,7 @@ export const FleetSummaryContainer = ({
   processedTripsCount,
   onRegisterBus,
   onViewMovements,
+  onSyncData,
 }: FleetSummaryContainerProps) => {
   return (
     <View style={styles.container}>
@@ -48,6 +50,18 @@ export const FleetSummaryContainer = ({
           <PlusIcon size={16} color={Theme.colors.background.white} />
           <Text style={styles.buttonText}>Registrar Bus</Text>
         </TouchableOpacity>
+
+        {onSyncData ? (
+          <TouchableOpacity
+            testID="fleet-summary-sync-data"
+            style={styles.pillButton}
+            onPress={onSyncData}
+            activeOpacity={0.85}
+          >
+            <RefreshIcon size={16} color={Theme.colors.background.white} />
+            <Text style={styles.buttonText}>Sincronizar</Text>
+          </TouchableOpacity>
+        ) : null}
 
         <TouchableOpacity
           testID="fleet-summary-view-movements"
@@ -111,7 +125,7 @@ const styles = StyleSheet.create({
   },
   buttonRow: {
     flexDirection: 'row',
-    gap: Theme.spacing.s,
+    gap: 8,
     justifyContent: 'space-between',
   },
   pillButton: {
@@ -121,13 +135,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: Theme.spacing.m,
-    paddingHorizontal: Theme.spacing.s,
+    paddingHorizontal: 6,
     borderRadius: Theme.borderRadius.pill,
-    gap: 8,
+    gap: 6,
   },
   buttonText: {
     fontFamily: Theme.typography.family.bold,
     color: Theme.colors.background.white,
-    fontSize: 12,
+    fontSize: 11,
   },
 });

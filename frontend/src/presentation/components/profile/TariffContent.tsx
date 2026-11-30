@@ -214,15 +214,28 @@ export const TariffContent = ({ onClose }: TariffContentProps) => {
             <PillInputField
               label="Código de Estudiante / Matrícula"
               value={studentCode}
-              onChangeText={setStudentCode}
+              onChangeText={(t) => setStudentCode(t.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 15))}
               placeholder="Código de alumno"
+              autoCapitalize="characters"
             />
 
             <PillInputField
               label="Fecha de Vencimiento de Carnet"
               value={expiryDate}
-              onChangeText={setExpiryDate}
+              onChangeText={(t) => {
+                const digits = t.replace(/\D/g, '').slice(0, 8);
+                let formatted = digits;
+                if (digits.length > 4) {
+                  formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+                } else if (digits.length > 2) {
+                  formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+                }
+                setExpiryDate(formatted);
+              }}
               placeholder="DD/MM/AAAA"
+              keyboardType="numeric"
+              inputMode="numeric"
+              maxLength={10}
             />
           </View>
         </View>

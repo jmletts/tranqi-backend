@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Theme } from '@/constants/theme';
@@ -15,10 +16,14 @@ import { BalanceContainer } from '@presentation/components/BalanceContainer';
 import { OtherCardItem } from '@presentation/components/OtherCardItem';
 import { PlusIcon } from '@presentation/components/icons';
 import { useTravelerStore } from '@presentation/state/useTravelerStore';
+import { useAuthStore } from '@presentation/state/useAuthStore';
 import { formatCardStatusLabel } from '@domain/models/Traveler';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const hasRole = useAuthStore((state) => state.hasRole);
+  const isAgent = hasRole('AGENTE_KIOSKO');
+
   const cards = useTravelerStore((state) => state.cards);
   const isLoadingCards = useTravelerStore((state) => state.isLoadingCards);
   const error = useTravelerStore((state) => state.error);
@@ -36,6 +41,15 @@ export default function HomeScreen() {
     fetchCards().catch(() => {});
     fetchMovements().catch(() => {});
   }, [fetchCards, fetchMovements]);
+
+  const handleSync = async () => {
+    try {
+      await Promise.all([fetchCards(), fetchMovements()]);
+      Alert.alert('Sincronizado', 'Saldos y movimientos actualizados desde el servidor.');
+    } catch (err: unknown) {
+      Alert.alert('Error', err instanceof Error ? err.message : 'No se pudo sincronizar');
+    }
+  };
 
   const primaryCard = cards.find((c) => c.isDefault) || cards[0] || null;
   const otherCards = primaryCard ? cards.filter((c) => c.cardId !== primaryCard.cardId) : [];
@@ -89,7 +103,8 @@ export default function HomeScreen() {
                 balance={primaryCard.balance}
                 fareType={primaryCard.fareType}
                 updatedText={lastUpdatedAt || 'Actualizado hoy'}
-                onRecharge={() => openRecharge(primaryCard.cardId)}
+                onRecharge={isAgent ? () => openRecharge(primaryCard.cardId) : undefined}
+                onSync={!isAgent ? handleSync : undefined}
                 onSettings={() => openCardDetail(primaryCard.cardId)}
               />
 

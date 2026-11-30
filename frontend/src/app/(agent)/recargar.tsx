@@ -288,8 +288,18 @@ export default function AgentRechargeScreen() {
               placeholder="0.00"
               placeholderTextColor="rgba(102, 102, 102, 0.4)"
               keyboardType="decimal-pad"
+              inputMode="decimal"
               onChangeText={(text) => {
-                setAmountText(text.replace(/[^0-9.,]/g, ''));
+                let cleaned = text.replace(',', '.').replace(/[^0-9.]/g, '');
+                const parts = cleaned.split('.');
+                if (parts.length > 2) {
+                  cleaned = parts[0] + '.' + parts.slice(1).join('');
+                }
+                if (cleaned.includes('.')) {
+                  const [intPart, decPart] = cleaned.split('.');
+                  cleaned = intPart + '.' + (decPart ? decPart.slice(0, 2) : '');
+                }
+                setAmountText(cleaned);
                 setErrorMessage(null);
               }}
             />

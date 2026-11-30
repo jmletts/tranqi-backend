@@ -79,9 +79,20 @@ export default function AgentIssueCardScreen() {
       setErrorMessage('Selecciona o ingresa el código de tarjeta del inventario.');
       return;
     }
-    if (requiresDoc && !documentNumber.trim()) {
-      setErrorMessage(`Ingresa el documento requerido (${selectedFare.docHint}).`);
-      return;
+    if (requiresDoc) {
+      const cleanDoc = documentNumber.trim();
+      if (!cleanDoc) {
+        setErrorMessage(`Ingresa el documento requerido (${selectedFare.docHint}).`);
+        return;
+      }
+      if (fareCategory === 'SCHOOL' && cleanDoc.length !== 8) {
+        setErrorMessage('El DNI escolar debe tener exactamente 8 dígitos.');
+        return;
+      }
+      if (fareCategory === 'UNIVERSITY' && cleanDoc.length < 5) {
+        setErrorMessage('El código de estudiante universitario debe tener al menos 5 caracteres.');
+        return;
+      }
     }
 
     try {
@@ -124,7 +135,7 @@ export default function AgentIssueCardScreen() {
         >
           <View style={styles.topIntro}>
             <View style={styles.pinkBadge}>
-              <Text style={styles.pinkBadgeText}>EMISIÓN EN KIOSCO (US-01)</Text>
+              <Text style={styles.pinkBadgeText}>EMISIÓN EN KIOSCO</Text>
             </View>
             <Text style={styles.screenTitle}>Activar Nueva Tarjeta</Text>
             <Text style={styles.screenSubtitle}>
@@ -208,8 +219,17 @@ export default function AgentIssueCardScreen() {
                 testID="issue-card-doc-input"
                 style={styles.pillInput}
                 value={documentNumber}
+                keyboardType={fareCategory === 'SCHOOL' ? 'numeric' : 'default'}
+                inputMode={fareCategory === 'SCHOOL' ? 'numeric' : 'text'}
+                maxLength={fareCategory === 'SCHOOL' ? 8 : 15}
                 onChangeText={(t) => {
-                  setDocumentNumber(t);
+                  let cleaned = t;
+                  if (fareCategory === 'SCHOOL') {
+                    cleaned = t.replace(/\D/g, '').slice(0, 8);
+                  } else {
+                    cleaned = t.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 15);
+                  }
+                  setDocumentNumber(cleaned);
                   setErrorMessage(null);
                 }}
                 placeholder={selectedFare.docHint}

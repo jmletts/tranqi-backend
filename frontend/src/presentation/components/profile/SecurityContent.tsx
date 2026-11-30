@@ -17,8 +17,38 @@ export const SecurityContent = ({ onClose }: SecurityContentProps) => {
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
   const [biometricsEnabled, setBiometricsEnabled] = useState(true);
   const [success, setSuccess] = useState(false);
+  const [errors, setErrors] = useState<{
+    currentPassword?: string;
+    newPassword?: string;
+    confirmPassword?: string;
+  }>({});
+
+  const validate = (): boolean => {
+    const nextErrors: typeof errors = {};
+
+    if (!currentPassword) {
+      nextErrors.currentPassword = 'Ingresa tu contraseña actual.';
+    }
+
+    if (!newPassword) {
+      nextErrors.newPassword = 'Ingresa una nueva contraseña.';
+    } else if (newPassword.length < 8) {
+      nextErrors.newPassword = 'La nueva contraseña debe tener al menos 8 caracteres.';
+    }
+
+    if (!confirmPassword) {
+      nextErrors.confirmPassword = 'Confirma tu nueva contraseña.';
+    } else if (confirmPassword !== newPassword) {
+      nextErrors.confirmPassword = 'Las contraseñas no coinciden.';
+    }
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
 
   const handleUpdate = () => {
+    if (!validate()) return;
+
     setSuccess(true);
     setTimeout(() => {
       setSuccess(false);
@@ -46,28 +76,40 @@ export const SecurityContent = ({ onClose }: SecurityContentProps) => {
           <PillInputField
             label="Contraseña Actual"
             value={currentPassword}
-            onChangeText={setCurrentPassword}
+            onChangeText={(t) => {
+              setCurrentPassword(t);
+              if (errors.currentPassword) setErrors((prev) => ({ ...prev, currentPassword: undefined }));
+            }}
             placeholder="Ingresa tu contraseña actual"
             secureTextEntry
             icon={<LockIcon size={18} color={Theme.colors.background.dark} />}
+            error={errors.currentPassword}
           />
 
           <PillInputField
             label="Nueva Contraseña"
             value={newPassword}
-            onChangeText={setNewPassword}
+            onChangeText={(t) => {
+              setNewPassword(t);
+              if (errors.newPassword) setErrors((prev) => ({ ...prev, newPassword: undefined }));
+            }}
             placeholder="Mínimo 8 caracteres"
             secureTextEntry
             icon={<LockIcon size={18} color={Theme.colors.background.dark} />}
+            error={errors.newPassword}
           />
 
           <PillInputField
             label="Confirmar Nueva Contraseña"
             value={confirmPassword}
-            onChangeText={setConfirmPassword}
+            onChangeText={(t) => {
+              setConfirmPassword(t);
+              if (errors.confirmPassword) setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+            }}
             placeholder="Repite la nueva contraseña"
             secureTextEntry
             icon={<LockIcon size={18} color={Theme.colors.background.dark} />}
+            error={errors.confirmPassword}
           />
         </View>
 

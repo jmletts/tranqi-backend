@@ -28,6 +28,12 @@ export const EditProfileContent = ({ onClose }: EditProfileContentProps) => {
   const [address, setAddress] = useState(user?.address || '');
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [errors, setErrors] = useState<{
+    name?: string;
+    email?: string;
+    phone?: string;
+    address?: string;
+  }>({});
 
   const initials =
     (fullName || dni || 'TR')
@@ -37,13 +43,40 @@ export const EditProfileContent = ({ onClose }: EditProfileContentProps) => {
       .map((part) => part[0]?.toUpperCase() || '')
       .join('') || 'TR';
 
+  const validate = (): boolean => {
+    const nextErrors: typeof errors = {};
+
+    if (!fullName.trim() || fullName.trim().length < 3) {
+      nextErrors.name = 'Ingresa un nombre válido (mínimo 3 letras).';
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!email.trim() || !emailRegex.test(email.trim())) {
+      nextErrors.email = 'Ingresa un correo electrónico válido.';
+    }
+
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (!cleanPhone || cleanPhone.length !== 9) {
+      nextErrors.phone = 'El teléfono debe tener exactamente 9 dígitos.';
+    }
+
+    if (!address.trim() || address.trim().length < 4) {
+      nextErrors.address = 'Ingresa tu dirección completa.';
+    }
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
   const handleSave = async () => {
+    if (!validate()) return;
+
     try {
       setSaving(true);
       await saveUserProfile({
         name: fullName.trim(),
         email: email.trim(),
-        phone: phone.trim(),
+        phone: phone.replace(/\D/g, ''),
         address: address.trim(),
       });
       setSavedSuccess(true);
@@ -83,9 +116,13 @@ export const EditProfileContent = ({ onClose }: EditProfileContentProps) => {
           <PillInputField
             label="Nombre Completo"
             value={fullName}
-            onChangeText={setFullName}
+            onChangeText={(t) => {
+              setFullName(t.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, ''));
+              if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+            }}
             placeholder="Tu nombre completo"
             icon={<UserIcon size={18} color={Theme.colors.background.dark} />}
+            error={errors.name}
           />
 
           <PillInputField
@@ -99,28 +136,43 @@ export const EditProfileContent = ({ onClose }: EditProfileContentProps) => {
           <PillInputField
             label="Correo Electrónico"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(t) => {
+              setEmail(t.replace(/\s/g, '').toLowerCase());
+              if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+            }}
             placeholder="correo@ejemplo.com"
             keyboardType="email-address"
+            inputMode="email"
             autoCapitalize="none"
             icon={<MailIcon size={18} color={Theme.colors.background.dark} />}
+            error={errors.email}
           />
 
           <PillInputField
             label="Teléfono Celular"
             value={phone}
-            onChangeText={setPhone}
-            placeholder="+51 900 000 000"
-            keyboardType="phone-pad"
+            onChangeText={(t) => {
+              setPhone(t.replace(/\D/g, '').slice(0, 9));
+              if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
+            }}
+            placeholder="900000000 (9 dígitos)"
+            keyboardType="numeric"
+            inputMode="numeric"
+            maxLength={9}
             icon={<PhoneIcon size={18} color={Theme.colors.background.dark} />}
+            error={errors.phone}
           />
 
           <PillInputField
             label="Dirección de Residencia"
             value={address}
-            onChangeText={setAddress}
+            onChangeText={(t) => {
+              setAddress(t);
+              if (errors.address) setErrors((prev) => ({ ...prev, address: undefined }));
+            }}
             placeholder="Avenida, Calle, Distrito"
             icon={<MapPinIcon size={18} color={Theme.colors.background.dark} />}
+            error={errors.address}
           />
         </View>
 

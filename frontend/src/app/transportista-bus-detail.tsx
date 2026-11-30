@@ -76,7 +76,7 @@ export default function TransporterBusDetailScreen() {
     try {
       const res = await syncTripBatch(bus.licensePlate);
       setBatchMessage(
-        `Lote sincronizado en PostgreSQL: ${res.successful} viajes exitosos, ${res.duplicates} duplicados.`
+        `Lote sincronizado: ${res.successful} viajes exitosos, ${res.duplicates} duplicados.`
       );
       useTravelerStore.getState().refreshAll().catch(() => {});
     } catch (err) {
@@ -132,13 +132,13 @@ export default function TransporterBusDetailScreen() {
           </View>
 
           {/* Validator Crypto & Hardware Info (Bus Aggregate) */}
-          <Text style={styles.sectionHeading}>Datos del Validador ESP32</Text>
+          <Text style={styles.sectionHeading}>Datos del Validador a Bordo</Text>
 
           <View style={styles.detailsCard}>
             <View style={styles.detailRow}>
               <View style={styles.labelWithIcon}>
                 <BusFrontIcon size={15} color={Theme.colors.primary.blue} />
-                <Text style={styles.detailLabel}>Placa (licensePlate)</Text>
+                <Text style={styles.detailLabel}>Placa del Bus</Text>
               </View>
               <Text style={styles.detailValueBold}>{bus.licensePlate}</Text>
             </View>
@@ -148,7 +148,7 @@ export default function TransporterBusDetailScreen() {
             <View style={styles.detailRow}>
               <View style={styles.labelWithIcon}>
                 <CpuIcon size={15} color={Theme.colors.primary.blue} />
-                <Text style={styles.detailLabel}>Hardware ID (hardwareId)</Text>
+                <Text style={styles.detailLabel}>Identificador de Validador</Text>
               </View>
               <Text style={styles.detailValueBold}>{bus.hardwareId}</Text>
             </View>
@@ -158,7 +158,7 @@ export default function TransporterBusDetailScreen() {
             <View style={styles.detailRow}>
               <View style={styles.labelWithIcon}>
                 <KeyIcon size={15} color={Theme.colors.primary.blue} />
-                <Text style={styles.detailLabel}>Clave Pública ECDSA (publicKey)</Text>
+                <Text style={styles.detailLabel}>Clave de Seguridad del Validador</Text>
               </View>
               <Text style={styles.detailValueMono} selectable>
                 {bus.publicKey}

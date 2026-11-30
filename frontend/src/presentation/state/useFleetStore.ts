@@ -91,10 +91,10 @@ export const useFleetStore = create<FleetState>((set, get) => ({
       return { ok: false, error: 'La placa del bus es obligatoria.' };
     }
     if (!hardwareId) {
-      return { ok: false, error: 'El identificador de hardware (ESP32) es obligatorio.' };
+      return { ok: false, error: 'El identificador del validador es obligatorio.' };
     }
     if (!publicKey) {
-      return { ok: false, error: 'La clave pública ECDSA del validador es obligatoria.' };
+      return { ok: false, error: 'La clave de seguridad del validador es obligatoria.' };
     }
 
     set({ isSubmitting: true, error: null });

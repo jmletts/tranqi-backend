@@ -14,9 +14,13 @@ import { OperationButton } from '@presentation/components/OperationButton';
 import { MovementItem } from '@presentation/components/MovementItem';
 import { RefreshIcon, LockIcon, CardSmallIcon } from '@presentation/components/icons';
 import { useTravelerStore } from '@presentation/state/useTravelerStore';
+import { useAuthStore } from '@presentation/state/useAuthStore';
 
 export default function MovimientosScreen() {
   const router = useRouter();
+  const hasRole = useAuthStore((state) => state.hasRole);
+  const isAgent = hasRole('AGENTE_KIOSKO');
+
   const movements = useTravelerStore((state) => state.movements);
   const isLoadingMovements = useTravelerStore((state) => state.isLoadingMovements);
   const error = useTravelerStore((state) => state.error);
@@ -42,11 +46,15 @@ export default function MovimientosScreen() {
       icon: <LockIcon size={24} color={Theme.colors.background.dark} />,
       onPress: () => router.push('/card-detail'),
     },
-    {
-      title: 'Recargar\nTarjeta',
-      icon: <RefreshIcon size={24} color={Theme.colors.background.dark} />,
-      onPress: () => router.push('/recharge'),
-    },
+    ...(isAgent
+      ? [
+          {
+            title: 'Recargar\nTarjeta',
+            icon: <RefreshIcon size={24} color={Theme.colors.background.dark} />,
+            onPress: () => router.push('/recharge'),
+          },
+        ]
+      : []),
     {
       title: 'Administrar\nTarjetas',
       icon: <CardSmallIcon size={24} color={Theme.colors.background.dark} />,

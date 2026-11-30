@@ -37,12 +37,26 @@ export const RegisterBusContent = ({ onClose, onSuccess }: RegisterBusContentPro
 
   const handleSubmit = async () => {
     setErrorMessage(null);
+
+    if (!licensePlate.trim() || licensePlate.trim().length < 5) {
+      setErrorMessage('Ingresa una placa válida (ej. DEF-456).');
+      return;
+    }
+    if (!hardwareId.trim()) {
+      setErrorMessage('Ingresa el identificador del validador.');
+      return;
+    }
+    if (!publicKey.trim()) {
+      setErrorMessage('Ingresa la clave de seguridad del validador.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const result = await registerBus({
-        licensePlate,
-        hardwareId,
-        publicKey,
+        licensePlate: licensePlate.trim().toUpperCase(),
+        hardwareId: hardwareId.trim().toUpperCase(),
+        publicKey: publicKey.trim(),
       });
 
       if (!result.ok) {
@@ -71,30 +85,31 @@ export const RegisterBusContent = ({ onClose, onSuccess }: RegisterBusContentPro
       >
         <View style={styles.headerBlock}>
           <View style={styles.blueBadge}>
-            <Text style={styles.blueBadgeText}>VINCULACIÓN ESP32</Text>
+            <Text style={styles.blueBadgeText}>VINCULACIÓN DE VALIDADOR</Text>
           </View>
           <Text style={styles.description}>
-            Registra la placa del bus junto al identificador de hardware y la clave pública ECDSA del validador instalado (ATECC608A).
+            Registra la placa del bus junto al identificador y la clave de seguridad del validador instalado a bordo.
           </Text>
         </View>
 
         <PillInputField
           testID="register-bus-plate-input"
-          label="Placa del Bus (licensePlate)"
+          label="Placa del Bus"
           value={licensePlate}
           onChangeText={(text) => {
-            setLicensePlate(text.toUpperCase());
+            setLicensePlate(text.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 8));
             setErrorMessage(null);
           }}
           placeholder="Ej. DEF-456"
           autoCapitalize="characters"
+          maxLength={8}
           icon={<BusFrontIcon size={18} color={Theme.colors.background.white} />}
           iconBgColor={Theme.colors.primary.blue}
         />
 
         <PillInputField
           testID="register-bus-hardware-input"
-          label="ID de Hardware ESP32 (hardwareId)"
+          label="Identificador del Validador"
           value={hardwareId}
           onChangeText={(text) => {
             setHardwareId(text.toUpperCase());
@@ -108,13 +123,13 @@ export const RegisterBusContent = ({ onClose, onSuccess }: RegisterBusContentPro
 
         <PillInputField
           testID="register-bus-pubkey-input"
-          label="Clave Pública ECDSA (publicKey)"
+          label="Clave de Seguridad del Validador"
           value={publicKey}
           onChangeText={(text) => {
             setPublicKey(text);
             setErrorMessage(null);
           }}
-          placeholder="Clave pública del validador ATECC608A"
+          placeholder="Clave de seguridad del validador"
           autoCapitalize="none"
           icon={<KeyIcon size={18} color={Theme.colors.background.white} />}
           iconBgColor={Theme.colors.primary.blue}
@@ -129,7 +144,7 @@ export const RegisterBusContent = ({ onClose, onSuccess }: RegisterBusContentPro
           activeOpacity={0.8}
         >
           <KeyIcon size={15} color={Theme.colors.primary.blue} />
-          <Text style={styles.helperPillText}>Generar clave pública ECDSA de prueba</Text>
+          <Text style={styles.helperPillText}>Generar clave de seguridad de prueba</Text>
         </TouchableOpacity>
 
         {errorMessage ? (

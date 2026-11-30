@@ -80,8 +80,8 @@ export default function AgentHomeScreen() {
             <Text style={styles.balanceValue}>S/ {agentBalance.toFixed(2)}</Text>
 
             <View style={styles.heroInfoRow}>
-              <Text style={styles.heroInfoText}>Rol: AGENTE_KIOSKO</Text>
-              <Text style={styles.heroInfoText}>Conectado a PostgreSQL</Text>
+              <Text style={styles.heroInfoText}>Agente Autorizado</Text>
+              <Text style={styles.heroInfoText}>Servicio en Línea</Text>
             </View>
 
             <View style={styles.heroButtonRow}>

@@ -89,7 +89,7 @@ export default function TransporterFlotaScreen() {
         >
           <Text style={styles.screenTitle}>Flota y Validadores</Text>
           <Text style={styles.screenSubtitle}>
-            Gestiona buses autorizados, hardware ESP32, claves públicas ECDSA y la lista negra en campo.
+            Gestiona buses autorizados, validadores instalados y el estado de la lista de bloqueo en campo.
           </Text>
 
           {/* Top Action Pills */}
@@ -164,7 +164,7 @@ export default function TransporterFlotaScreen() {
 
                 <View style={styles.metaRow}>
                   <KeyIcon size={14} color={Theme.colors.primary.blue} />
-                  <Text style={styles.metaLabel}>Clave ECDSA:</Text>
+                  <Text style={styles.metaLabel}>Clave de Seguridad:</Text>
                   <Text style={styles.metaValueMono} numberOfLines={1}>
                     {shortKey}
                   </Text>
@@ -174,7 +174,7 @@ export default function TransporterFlotaScreen() {
           })}
 
           {/* Blacklist Sync Status Section (US-11) */}
-          <Text style={styles.sectionTitle}>Lista Negra en Validadores</Text>
+          <Text style={styles.sectionTitle}>Tarjetas Bloqueadas en Validadores</Text>
           <View style={styles.blacklistCard}>
             <View style={styles.blacklistHeader}>
               <View style={styles.blacklistTitleRow}>
@@ -241,7 +241,7 @@ export default function TransporterFlotaScreen() {
               <Text style={styles.syncButtonText}>
                 {isSyncingBlacklist
                   ? 'Sincronizando...'
-                  : 'Sincronizar Delta Lista Negra'}
+                  : 'Actualizar Lista de Bloqueo'}
               </Text>
             </TouchableOpacity>
           </View>

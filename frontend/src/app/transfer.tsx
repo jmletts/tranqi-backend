@@ -34,6 +34,19 @@ export default function TransferScreen() {
 
   const quickAmounts = ['2.00', '5.00', '10.00', '20.00'];
 
+  const sanitizeAmount = (text: string) => {
+    let cleaned = text.replace(',', '.').replace(/[^0-9.]/g, '');
+    const parts = cleaned.split('.');
+    if (parts.length > 2) {
+      cleaned = parts[0] + '.' + parts.slice(1).join('');
+    }
+    if (cleaned.includes('.')) {
+      const [intPart, decPart] = cleaned.split('.');
+      cleaned = intPart + '.' + (decPart ? decPart.slice(0, 2) : '');
+    }
+    return cleaned;
+  };
+
   useEffect(() => {
     if (cards.length === 0) {
       fetchCards().catch(() => {});
@@ -98,6 +111,10 @@ export default function TransferScreen() {
     const numericAmount = parseFloat(amount.replace(',', '.'));
     if (Number.isNaN(numericAmount) || numericAmount <= 0) {
       setFeedbackError('Ingresa un monto válido mayor a S/ 0.00.');
+      return;
+    }
+    if (numericAmount > sourceCard.balance) {
+      setFeedbackError(`Saldo insuficiente. La tarjeta de origen solo tiene S/ ${sourceCard.balance.toFixed(2)}.`);
       return;
     }
 
@@ -190,8 +207,9 @@ export default function TransferScreen() {
                 placeholder="0.00"
                 placeholderTextColor="rgba(102, 102, 102, 0.45)"
                 keyboardType="decimal-pad"
+                inputMode="decimal"
                 onChangeText={(text) => {
-                  setAmount(text);
+                  setAmount(sanitizeAmount(text));
                   setFeedbackError(null);
                 }}
               />

@@ -107,7 +107,7 @@ export default function AgentMovementsScreen() {
         >
           <Text style={styles.screenTitle}>Movimientos</Text>
           <Text style={styles.screenSubtitle}>
-            Historial real desde PostgreSQL de recargas, emisiones, reposiciones y validaciones ejecutadas desde tu punto.
+            Historial actualizado de recargas, emisiones, reposiciones y validaciones ejecutadas desde tu punto.
           </Text>
 
           <TouchableOpacity

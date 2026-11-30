@@ -58,7 +58,7 @@ export const CheckEarningsContent = ({ onClose }: CheckEarningsContentProps) => 
         keyboardShouldPersistTaps="handled"
       >
         <Text style={styles.leadText}>
-          Consulta el total recaudado por placa según los viajes procesados (GET /api/v1/fleet/buses/{'{licensePlate}'}/earnings).
+          Consulta el total recaudado por placa según los viajes procesados por tus unidades.
         </Text>
 
         <PillInputField

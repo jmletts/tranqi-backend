@@ -35,14 +35,14 @@ export const BusListItem = ({
           <View style={styles.headerRow}>
             <Text style={styles.plateText}>{licensePlate}</Text>
             <View style={styles.validatorBadge}>
-              <Text style={styles.validatorBadgeText}>ESP32 ACTIVO</Text>
+              <Text style={styles.validatorBadgeText}>VALIDADOR ACTIVO</Text>
             </View>
           </View>
 
           <Text style={styles.earningsText}>S/ {totalEarnings.toFixed(2)}</Text>
 
           <Text style={styles.metaText} numberOfLines={1}>
-            HW: {hardwareId} • {tripsCount} {tripsCount === 1 ? 'viaje' : 'viajes'}
+            ID: {hardwareId} • {tripsCount} {tripsCount === 1 ? 'viaje' : 'viajes'}
           </Text>
         </View>
       </View>

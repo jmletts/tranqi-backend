@@ -20,10 +20,13 @@ import { Theme } from '@/constants/theme';
 import { ChevronLeftIcon, CloseIcon } from '@presentation/components/icons';
 import { TranqiCardItem } from '@presentation/components/TranqiCardItem';
 import { useTravelerStore } from '@presentation/state/useTravelerStore';
+import { useAuthStore } from '@presentation/state/useAuthStore';
 
 export default function RechargeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ cardId?: string }>();
+  const hasRole = useAuthStore((state) => state.hasRole);
+  const isAgent = hasRole('AGENTE_KIOSKO');
 
   const cards = useTravelerStore((state) => state.cards);
   const storeSelectedCardId = useTravelerStore((state) => state.selectedCardId);
@@ -39,6 +42,33 @@ export default function RechargeScreen() {
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
 
   const quickAmounts = ['5.00', '10.00', '20.00', '50.00'];
+
+  const sanitizeAmount = (text: string) => {
+    let cleaned = text.replace(',', '.').replace(/[^0-9.]/g, '');
+    const parts = cleaned.split('.');
+    if (parts.length > 2) {
+      cleaned = parts[0] + '.' + parts.slice(1).join('');
+    }
+    if (cleaned.includes('.')) {
+      const [intPart, decPart] = cleaned.split('.');
+      cleaned = intPart + '.' + (decPart ? decPart.slice(0, 2) : '');
+    }
+    return cleaned;
+  };
+
+  useEffect(() => {
+    if (!isAgent) {
+      Alert.alert(
+        'Acceso Restringido',
+        'Solo los agentes autorizados pueden realizar recargas de saldo.'
+      );
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/(tabs)/home');
+      }
+    }
+  }, [isAgent, router]);
 
   useEffect(() => {
     if (cards.length === 0) {
@@ -187,8 +217,9 @@ export default function RechargeScreen() {
                 placeholder="0.00"
                 placeholderTextColor="rgba(102, 102, 102, 0.4)"
                 keyboardType="decimal-pad"
+                inputMode="decimal"
                 onChangeText={(text) => {
-                  setAmount(text);
+                  setAmount(sanitizeAmount(text));
                   setFeedbackError(null);
                 }}
               />

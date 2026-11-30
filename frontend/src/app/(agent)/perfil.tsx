@@ -272,7 +272,7 @@ export default function AgentProfileScreen() {
 
             <ConfigRow
               title="Reponer cupo operativo"
-              subtitle="Acreditar saldo disponible en PostgreSQL para recargas."
+              subtitle="Acreditar saldo disponible para recargas."
               icon={<WalletInIcon size={20} color={Theme.colors.background.white} />}
               onPress={() => setActiveModal('replenish')}
               badgeText="ACTIVO"
@@ -280,10 +280,10 @@ export default function AgentProfileScreen() {
 
             <ConfigRow
               title="Seguridad y roles"
-              subtitle="Roles aditivos activos en tu token JWT."
+              subtitle="Perfiles y accesos activos en tu cuenta."
               icon={<ShieldCheckIcon size={20} color={Theme.colors.background.white} />}
               onPress={() => setActiveModal('security')}
-              badgeText="JWT"
+              badgeText="ACTIVO"
             />
 
             <ConfigRow
@@ -375,7 +375,7 @@ export default function AgentProfileScreen() {
         {activeModal === 'replenish' ? (
           <View style={styles.modalBody}>
             <Text style={styles.modalLeadText}>
-              Selecciona el monto de reposición para incrementar tu cupo operativo en PostgreSQL y registrar el movimiento.
+              Selecciona el monto de reposición para incrementar tu cupo operativo y registrar el movimiento.
             </Text>
             <View style={styles.replenishGrid}>
               {REPLENISH_AMOUNTS.map((amt) => (
@@ -405,9 +405,9 @@ export default function AgentProfileScreen() {
         {activeModal === 'security' ? (
           <View style={styles.modalBody}>
             <View style={styles.securityBox}>
-              <Text style={styles.securityBoxTitle}>Roles Aditivos en Token JWT</Text>
+              <Text style={styles.securityBoxTitle}>Perfiles y Permisos de tu Cuenta</Text>
               <Text style={styles.securityBoxText}>
-                Tu cuenta mantiene una única identidad en PostgreSQL con roles acumulables verificados en el token JWT.
+                Tu cuenta unificada te permite alternar entre tus perfiles asignados de manera segura.
               </Text>
               <View style={styles.rolesList}>
                 {(user?.roles || []).map((r) => (
@@ -418,7 +418,9 @@ export default function AgentProfileScreen() {
                       r === 'AGENTE_KIOSKO' && styles.roleChipPink,
                     ]}
                   >
-                    <Text style={styles.roleChipText}>{r}</Text>
+                    <Text style={styles.roleChipText}>
+                      {r === 'AGENTE_KIOSKO' ? 'Agente Autorizado' : r === 'GESTOR_FLOTA' ? 'Transportista' : r === 'USUARIO_FINAL' ? 'Viajero' : r}
+                    </Text>
                   </View>
                 ))}
               </View>

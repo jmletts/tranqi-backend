@@ -25,6 +25,8 @@ export default function LoginScreen() {
   const [dni, setDni] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [dniError, setDniError] = useState<string | undefined>(undefined);
+  const [passwordError, setPasswordError] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (isAuthenticated && !isCheckingSession) {
@@ -32,10 +34,38 @@ export default function LoginScreen() {
     }
   }, [isAuthenticated, isCheckingSession, router]);
 
+  const handleDniChange = (text: string) => {
+    const sanitized = text.replace(/\D/g, '').slice(0, 8);
+    setDni(sanitized);
+    if (dniError) setDniError(undefined);
+  };
+
+  const handlePasswordChange = (text: string) => {
+    setPassword(text);
+    if (passwordError) setPasswordError(undefined);
+  };
+
   const handleLogin = async () => {
+    setDniError(undefined);
+    setPasswordError(undefined);
+
+    const cleanDni = dni.replace(/\D/g, '');
+    if (!cleanDni) {
+      setDniError('Ingresa tu número de DNI.');
+      return;
+    }
+    if (cleanDni.length !== 8) {
+      setDniError('El DNI debe tener exactamente 8 dígitos.');
+      return;
+    }
+    if (!password) {
+      setPasswordError('Ingresa tu contraseña.');
+      return;
+    }
+
     try {
       setLoading(true);
-      const session = await authUseCases.executeLogin(dni.trim(), password);
+      const session = await authUseCases.executeLogin(cleanDni, password);
       await setSession(session);
       refreshAll().catch(() => {});
       router.replace('/(tabs)/home');
@@ -70,11 +100,13 @@ export default function LoginScreen() {
 
         <TextInputPill
           testID="login-dni-input"
-          placeholder="DNI"
+          placeholder="DNI (8 dígitos)"
           keyboardType="numeric"
+          inputMode="numeric"
           value={dni}
-          onChangeText={setDni}
+          onChangeText={handleDniChange}
           maxLength={8}
+          error={dniError}
         />
 
         <TextInputPill
@@ -82,7 +114,8 @@ export default function LoginScreen() {
           placeholder="Contraseña"
           secureTextEntry
           value={password}
-          onChangeText={setPassword}
+          onChangeText={handlePasswordChange}
+          error={passwordError}
         />
 
         <View style={styles.buttonContainer}>

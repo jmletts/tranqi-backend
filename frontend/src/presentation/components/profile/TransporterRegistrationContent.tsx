@@ -63,23 +63,24 @@ export const TransporterRegistrationContent = ({
       return;
     }
 
-    if (!phone.trim() || phone.replace(/\D/g, '').length < 9) {
-      setErrorMessage('Ingresa un teléfono válido (mínimo 9 dígitos).');
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (!cleanPhone || cleanPhone.length !== 9) {
+      setErrorMessage('Ingresa un teléfono válido de 9 dígitos.');
       return;
     }
 
-    if (!licensePlate.trim()) {
-      setErrorMessage('La placa del bus es obligatoria.');
+    if (!licensePlate.trim() || licensePlate.trim().length < 5) {
+      setErrorMessage('Ingresa una placa válida (ej. TRK-204).');
       return;
     }
 
     if (!hardwareId.trim()) {
-      setErrorMessage('El identificador de hardware (ESP32) es obligatorio.');
+      setErrorMessage('El identificador del validador es obligatorio.');
       return;
     }
 
     if (!publicKey.trim()) {
-      setErrorMessage('La clave pública ECDSA del validador es obligatoria.');
+      setErrorMessage('La clave de seguridad del validador es obligatoria.');
       return;
     }
 
@@ -113,11 +114,11 @@ export const TransporterRegistrationContent = ({
       >
         <View style={styles.introBlock}>
           <View style={styles.blueBadge}>
-            <Text style={styles.blueBadgeText}>ROL GESTOR DE FLOTA</Text>
+            <Text style={styles.blueBadgeText}>PERFIL TRANSPORTISTA</Text>
           </View>
           <Text style={styles.introTitle}>Activa tu Perfil de Transportista</Text>
           <Text style={styles.introSubtitle}>
-            Confirma tus datos de usuario y vincula tu primer bus con su validador ESP32 para activar el rol GESTOR_FLOTA en tu cuenta sin perder tu perfil de viajero.
+            Confirma tus datos de usuario y vincula tu primer bus con su validador para activar tu perfil de Transportista en tu cuenta sin perder tu acceso de viajero.
           </Text>
         </View>
 
@@ -143,7 +144,7 @@ export const TransporterRegistrationContent = ({
           label="Nombre Completo"
           value={name}
           onChangeText={(val) => {
-            setName(val);
+            setName(val.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, ''));
             setErrorMessage(null);
           }}
           placeholder="Tus nombres y apellidos"
@@ -156,11 +157,12 @@ export const TransporterRegistrationContent = ({
           label="Correo Electrónico"
           value={email}
           onChangeText={(val) => {
-            setEmail(val);
+            setEmail(val.replace(/\s/g, '').toLowerCase());
             setErrorMessage(null);
           }}
           placeholder="correo@ejemplo.com"
           keyboardType="email-address"
+          inputMode="email"
           autoCapitalize="none"
           icon={<MailIcon size={18} color={Theme.colors.background.white} />}
           iconBgColor={Theme.colors.primary.blue}
@@ -171,11 +173,13 @@ export const TransporterRegistrationContent = ({
           label="Teléfono"
           value={phone}
           onChangeText={(val) => {
-            setPhone(val);
+            setPhone(val.replace(/\D/g, '').slice(0, 9));
             setErrorMessage(null);
           }}
-          placeholder="+51 900 000 000"
-          keyboardType="phone-pad"
+          placeholder="900000000 (9 dígitos)"
+          keyboardType="numeric"
+          inputMode="numeric"
+          maxLength={9}
           icon={<PhoneIcon size={18} color={Theme.colors.background.white} />}
           iconBgColor={Theme.colors.primary.blue}
         />
@@ -188,18 +192,19 @@ export const TransporterRegistrationContent = ({
           label="Placa del Bus"
           value={licensePlate}
           onChangeText={(val) => {
-            setLicensePlate(val.toUpperCase());
+            setLicensePlate(val.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 8));
             setErrorMessage(null);
           }}
           placeholder="Ej. TRK-204"
           autoCapitalize="characters"
+          maxLength={8}
           icon={<BusFrontIcon size={18} color={Theme.colors.background.white} />}
           iconBgColor={Theme.colors.primary.blue}
         />
 
         <PillInputField
           testID="transporter-reg-hardware"
-          label="ID de Hardware (ESP32)"
+          label="Identificador del Validador"
           value={hardwareId}
           onChangeText={(val) => {
             setHardwareId(val.toUpperCase());
@@ -213,13 +218,13 @@ export const TransporterRegistrationContent = ({
 
         <PillInputField
           testID="transporter-reg-pubkey"
-          label="Clave Pública del Validador (ECDSA)"
+          label="Clave de Seguridad del Validador"
           value={publicKey}
           onChangeText={(val) => {
             setPublicKey(val);
             setErrorMessage(null);
           }}
-          placeholder="Clave pública ATECC608A"
+          placeholder="Clave de seguridad del validador"
           autoCapitalize="none"
           icon={<KeyIcon size={18} color={Theme.colors.background.white} />}
           iconBgColor={Theme.colors.primary.blue}
@@ -235,7 +240,7 @@ export const TransporterRegistrationContent = ({
           activeOpacity={0.8}
         >
           <KeyIcon size={15} color={Theme.colors.primary.blue} />
-          <Text style={styles.helperPillText}>Generar clave pública ECDSA de prueba</Text>
+          <Text style={styles.helperPillText}>Generar clave de seguridad de prueba</Text>
         </TouchableOpacity>
 
         {errorMessage ? (
