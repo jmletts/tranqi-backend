@@ -12,7 +12,7 @@ services:
     volumes:
       - tranki_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d tranki_dev"]
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d tranki_dev" ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -49,6 +49,7 @@ services:
       JWT_SECRET: Tranki2026UltraSecurePersistentSecretKeyForHS512SigningAtLeast64BytesLong!!
       MQTT_HOST: mqtt
       MQTT_PORT: 1883
+      FRONTEND_URL: "*"
 
   frontend:
     build:
@@ -63,9 +64,38 @@ services:
       - /app/node_modules
     environment:
       - CHOKIDAR_USEPOLLING=true
-      - EXPO_PUBLIC_API_URL=http://localhost:8080/api/v1
+      - EXPO_PUBLIC_API_URL=https://bubbly-bunt-delouse.ngrok-free.dev/api/v1
+      - REACT_NATIVE_PACKAGER_HOSTNAME=10.11.179.148
+    command: [ "npm", "run", "web" ]
     depends_on:
       - backend
+
+  gateway:
+    image: nginx:alpine
+    container_name: tranki-gateway
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+      - frontend
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: tranki-ngrok
+    restart: unless-stopped
+    command:
+      - "http"
+      - "--url=bubbly-bunt-delouse.ngrok-free.dev"
+      - "gateway:80"
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN:-}
+    ports:
+      - "4040:4040"
+    depends_on:
+      - gateway
 
 volumes:
   tranki_pgdata:

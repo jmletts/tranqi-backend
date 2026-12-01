@@ -1,0 +1,25 @@
+{
+  "short_name": "TranQi",
+  "name": "TranQi Transit",
+  "description": "Sistema de Transporte Inteligente y Pagos TranQi",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "type": "image/png",
+      "sizes": "192x192 512x512",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png",
+      "type": "image/png",
+      "sizes": "48x48 96x96",
+      "purpose": "any"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#121212",
+  "theme_color": "#E300B6",
+  "display": "standalone",
+  "orientation": "portrait",
+  "scope": "/"
+}

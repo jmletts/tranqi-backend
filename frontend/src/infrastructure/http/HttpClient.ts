@@ -1,7 +1,15 @@
 import axios, { AxiosError } from 'axios';
+import { Platform } from 'react-native';
 import { TokenStorage } from '../storage/TokenStorage';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+const getApiBaseUrl = (): string => {
+  if (Platform.OS === 'web') {
+    return '/api/v1';
+  }
+  return process.env.EXPO_PUBLIC_API_URL || 'https://bubbly-bunt-delouse.ngrok-free.dev/api/v1';
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 let unauthorizedHandler: (() => void) | null = null;
 
@@ -13,6 +21,7 @@ export const HttpClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
+    'ngrok-skip-browser-warning': 'true',
   },
 });
 

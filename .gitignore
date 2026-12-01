@@ -11,3 +11,5 @@ target/
 .specs/tranqi/
 .pio/
 firmware/.pio/
+.env
+
